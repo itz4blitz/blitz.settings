@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "blitz.settings",
+  "name": "Settings",
+  "version": "1.0.0",
+  "author": "blitz",
+  "description": "Central settings hub: style presets, bar layout, AI providers, Followcast policy, Tailscale services",
+  "kinds": ["panel", "bar-widget"],
+  "entryPoints": {
+    "panel": "SettingsPanel.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Settings",
+    "description": "Open the settings window",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
