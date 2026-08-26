@@ -49,12 +49,12 @@ Item {
   property string tsAddDaemon: ""
 
   readonly property var sections: [
-    { id: "style", label: "Style", glyph: "◈" },
-    { id: "bar", label: "Bar & Widgets", glyph: "▬" },
-    { id: "ai", label: "AI Providers", glyph: "✦" },
-    { id: "followcast", label: "Followcast", glyph: "◎" },
-    { id: "tailscale", label: "Tailscale", glyph: "△" },
-    { id: "system", label: "System", glyph: "⟳" }
+    { id: "style", label: "Style", glyph: "\uF1FC" },
+    { id: "bar", label: "Bar & Widgets", glyph: "\uF0DB" },
+    { id: "ai", label: "AI Providers", glyph: "\uEF15" },
+    { id: "followcast", label: "Followcast", glyph: "\uF03D" },
+    { id: "tailscale", label: "Tailscale", glyph: "\uEF09" },
+    { id: "system", label: "System", glyph: "\uF011" }
   ]
 
   function apply(payload) {
@@ -210,16 +210,29 @@ Item {
             Repeater {
               model: root.sections
               delegate: BorderSurface {
+                id: navRow
                 required property var modelData
+                readonly property bool active: root.section === modelData.id
                 width: parent.width
-                height: Style.space(36)
+                height: Style.space(34)
                 radius: Style.spacing.labelGap
-                color: root.section === modelData.id
+                color: active
                   ? Style.selectedFillFor(root.foreground, Color.accent)
-                  : "transparent"
-                borderSpec: root.section === modelData.id
-                  ? Border.controlSpec("normal", root.foreground, Color.accent)
-                  : Border.none()
+                  : (navHover.hovered ? Util.alpha(root.foreground, 0.04) : "transparent")
+                borderSpec: Border.none()
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                // Accent pill marking the active section.
+                Rectangle {
+                  visible: navRow.active
+                  anchors.left: parent.left
+                  anchors.leftMargin: -Style.space(10)
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: Style.space(3)
+                  height: parent.height * 0.55
+                  radius: width / 2
+                  color: Color.accent
+                }
 
                 Row {
                   anchors.fill: parent
@@ -227,27 +240,29 @@ Item {
                   spacing: Style.space(10)
 
                   Text {
-                    text: modelData.glyph
-                    color: root.section === modelData.id ? root.foreground : root.dimColor
+                    text: navRow.modelData.glyph
+                    color: navRow.active ? Color.accent : root.dimColor
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.body
                     anchors.verticalCenter: parent.verticalCenter
                   }
 
                   Text {
-                    text: modelData.label
-                    color: root.section === modelData.id ? root.foreground : root.dimColor
+                    text: navRow.modelData.label
+                    color: navRow.active ? root.foreground : root.dimColor
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.bodySmall
-                    font.bold: root.section === modelData.id
+                    font.bold: navRow.active
                     anchors.verticalCenter: parent.verticalCenter
                   }
                 }
 
+                HoverHandler { id: navHover }
+
                 MouseArea {
                   anchors.fill: parent
                   cursorShape: Qt.PointingHandCursor
-                  onClicked: root.section = modelData.id
+                  onClicked: root.section = navRow.modelData.id
                 }
               }
             }
@@ -293,34 +308,80 @@ Item {
               delegate: BorderSurface {
                 id: presetRow
                 required property var modelData
-                property bool active: (root.themeState.preset || "default") === modelData.id
+                readonly property bool active: (root.themeState.preset || "default") === modelData.id
                 width: parent.width
-                height: presetInner.implicitHeight + Style.space(12)
+                height: Style.space(52)
                 radius: Style.spacing.labelGap
                 color: active ? Style.selectedFillFor(root.foreground, Color.accent) : "transparent"
                 borderSpec: active ? Border.controlSpec("normal", root.foreground, Color.accent) : Border.none()
 
-                Column {
-                  id: presetInner
-                  anchors.left: parent.left
-                  anchors.right: parent.right
-                  anchors.verticalCenter: parent.verticalCenter
-                  anchors.margins: Style.space(8)
-                  spacing: 2
-                  Text {
-                    width: parent.width
-                    text: presetRow.modelData.label
-                    color: presetRow.active ? root.foreground : root.dimColor
-                    font.family: root.fontFamily; font.pixelSize: Style.font.bodySmall; font.bold: true
+                Row {
+                  anchors.fill: parent
+                  anchors.leftMargin: Style.space(10)
+                  anchors.rightMargin: Style.space(10)
+                  spacing: Style.space(10)
+
+                  // Live swatch preview: bar, panel, border.
+                  Item {
+                    width: swatchRow.width
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: Style.space(26)
+
+                    Row {
+                      id: swatchRow
+                      anchors.centerIn: parent
+                      spacing: -6
+
+                      Repeater {
+                        model: presetRow.modelData.swatches || []
+                        delegate: Rectangle {
+                          required property var modelData
+                          width: Style.space(20)
+                          height: width
+                          radius: width / 2
+                          color: modelData
+                          border.width: 1
+                          border.color: Util.alpha(root.foreground, 0.35)
+                        }
+                      }
+                    }
                   }
+
+                  Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
+                    width: parent.width - swatchRow.width - checkMark.width - parent.spacing * 2
+
+                    Text {
+                      width: parent.width
+                      text: presetRow.modelData.label
+                      color: presetRow.active ? root.foreground : root.dimColor
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.body
+                      font.bold: true
+                      elide: Text.ElideRight
+                    }
+
+                    Text {
+                      width: parent.width
+                      text: presetRow.modelData.description || ""
+                      color: root.dimColor
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.caption
+                      elide: Text.ElideRight
+                    }
+                  }
+
                   Text {
-                    width: parent.width
-                    text: presetRow.modelData.description || ""
-                    color: root.dimColor
-                    font.family: root.fontFamily; font.pixelSize: Style.font.caption
-                    elide: Text.ElideRight
+                    id: checkMark
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: presetRow.active ? "\uF00C" : ""
+                    color: Color.accent
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
                   }
                 }
+
                 MouseArea {
                   anchors.fill: parent
                   cursorShape: Qt.PointingHandCursor
@@ -370,12 +431,74 @@ Item {
 
             PanelSectionHeader { text: "OMARCHY THEME"; foreground: root.foreground; fontFamily: root.fontFamily }
 
-            Dropdown {
-              width: Math.min(Style.space(300), parent.width)
-              label: "Theme"
-              value: root.themeState.theme || ""
-              options: root.themeState.themes || []
-              onChanged: function(value) { root.themeRun(["set-theme", value]); root.showToast("Theme: " + value) }
+            // Theme gallery: each card previews the theme's own palette.
+            Grid {
+              width: parent.width
+              columns: Math.max(2, Math.floor(width / Style.space(170)))
+              spacing: Style.space(8)
+
+              Repeater {
+                model: root.themeState.themes || []
+                delegate: BorderSurface {
+                  id: themeCard
+                  required property var modelData
+                  width: (parent.width - parent.spacing * (parent.columns - 1)) / parent.columns
+                  height: Style.space(58)
+                  radius: Style.spacing.labelGap
+                  color: themeCard.modelData.active
+                    ? Style.selectedFillFor(root.foreground, Color.accent)
+                    : (themeHover.hovered ? Util.alpha(root.foreground, 0.04) : "transparent")
+                  borderSpec: themeCard.modelData.active
+                    ? Border.controlSpec("normal", root.foreground, Color.accent)
+                    : Border.none()
+                  Behavior on color { ColorAnimation { duration: 120 } }
+
+                  Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: Style.space(10)
+                    anchors.rightMargin: Style.space(10)
+                    spacing: Style.space(8)
+
+                    // The theme's own palette, in miniature.
+                    Rectangle {
+                      width: Style.space(24)
+                      height: width
+                      radius: width / 2
+                      color: themeCard.modelData.background
+                      border.width: 1
+                      border.color: Util.alpha(root.foreground, 0.3)
+                      anchors.verticalCenter: parent.verticalCenter
+
+                      Rectangle {
+                        width: parent.width / 2.6
+                        height: width
+                        radius: width / 2
+                        color: themeCard.modelData.accent
+                        anchors.centerIn: parent
+                      }
+                    }
+
+                    Text {
+                      width: parent.width - parent.children[0].width - parent.spacing * 2
+                      text: themeCard.modelData.name
+                      color: themeCard.modelData.active ? root.foreground : root.dimColor
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.caption
+                      font.bold: themeCard.modelData.active
+                      elide: Text.ElideRight
+                      anchors.verticalCenter: parent.verticalCenter
+                    }
+                  }
+
+                  HoverHandler { id: themeHover }
+
+                  MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { root.themeRun(["set-theme", themeCard.modelData.name]); root.showToast("Theme: " + themeCard.modelData.name) }
+                  }
+                }
+              }
             }
           }
 
@@ -793,19 +916,17 @@ Item {
         }
       }
 
-      // busy veil while the first state loads
-      Rectangle {
-        anchors.fill: parent
-        radius: glassCard.radius
-        color: root.glassColor
-        visible: !root.ready
-        Text {
-          anchors.centerIn: parent
-          text: "Loading settings…"
-          color: root.dimColor
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.body
-        }
+      // busy shimmer while the first state loads — inline, never blocking
+      Text {
+        anchors.right: header.right
+        anchors.rightMargin: Style.space(48)
+        anchors.verticalCenter: header.verticalCenter
+        text: root.ready ? "" : "loading…"
+        visible: !root.ready && root.toast === ""
+        color: root.dimColor
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        font.italic: true
       }
       } // glassCard
     }

@@ -14,7 +14,7 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: "⚙"
+    text: "\uF013"
     horizontalMargin: 7.5
     onPressed: function(button) {
       if (!root.bar) return
